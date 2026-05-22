@@ -1,0 +1,77 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: portal_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal_admin
+      POSTGRES_PASSWORD: portal_password
+    volumes:
+      - ./database/data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d
+    ports:
+      - '5432:5432'
+
+  directus:
+    image: directus/directus:latest
+    container_name: portal_directus
+    depends_on:
+      - db
+    restart: unless-stopped
+    environment:
+      DIRECTUS_DATABASE_HOST: db
+      DIRECTUS_DATABASE_PORT: '5432'
+      DIRECTUS_DATABASE_NAME: portal
+      DIRECTUS_DATABASE_USER: portal_admin
+      DIRECTUS_DATABASE_PASSWORD: portal_password
+      DIRECTUS_ADMIN_EMAIL: admin@example.com
+      DIRECTUS_ADMIN_PASSWORD: admin123!
+      DIRECTUS_ADMIN_FIRSTNAME: HR
+      DIRECTUS_ADMIN_LASTNAME: Admin
+      DIRECTUS_PUBLIC_URL: http://localhost:8055
+      DIRECTUS_LOG_LEVEL: info
+    volumes:
+      - ./directus:/directus
+    ports:
+      - '8055:8055'
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: portal_backend
+    depends_on:
+      - directus
+    restart: unless-stopped
+    environment:
+      DIRECTUS_BASE_URL: http://directus:8055
+      POSTGRES_HOST: db
+      POSTGRES_PORT: '5432'
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal_admin
+      POSTGRES_PASSWORD: portal_password
+      SENDGRID_API_KEY: '${SENDGRID_API_KEY}'
+      AZURE_AD_TENANT_ID: '${AZURE_AD_TENANT_ID}'
+      AZURE_AD_CLIENT_ID: '${AZURE_AD_CLIENT_ID}'
+      AZURE_AD_CLIENT_SECRET: '${AZURE_AD_CLIENT_SECRET}'
+      ONEDRIVE_CLIENT_ID: '${ONEDRIVE_CLIENT_ID}'
+      ONEDRIVE_CLIENT_SECRET: '${ONEDRIVE_CLIENT_SECRET}'
+      ONEDRIVE_TENANT_ID: '${ONEDRIVE_TENANT_ID}'
+      ONEDRIVE_ROOT_FOLDER: '${ONEDRIVE_ROOT_FOLDER}'
+    ports:
+      - '4000:4000'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: portal_frontend
+    depends_on:
+      - directus
+    restart: unless-stopped
+    environment:
+      VITE_DIRECTUS_BASE_URL: http://directus:8055
+      VITE_BACKEND_API_URL: http://backend:4000
+    ports:
+      - '3000:3000'
