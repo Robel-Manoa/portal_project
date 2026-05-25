@@ -11,7 +11,7 @@ services:
       - ./database/data:/var/lib/postgresql/data
       - ./database/migrations:/docker-entrypoint-initdb.d
     ports:
-      - '5432:5432'
+      - '5433:5432'
 
   directus:
     image: directus/directus:latest
@@ -31,8 +31,6 @@ services:
       DIRECTUS_ADMIN_LASTNAME: Admin
       DIRECTUS_PUBLIC_URL: http://localhost:8055
       DIRECTUS_LOG_LEVEL: info
-    volumes:
-      - ./directus:/directus
     ports:
       - '8055:8055'
 
